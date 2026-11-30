@@ -1,6 +1,6 @@
 {
   "status": "fresh",
-  "generated_at": "2026-11-25T20:21:46.276293+00:00",
+  "generated_at": "2026-11-30T21:40:06.116124+00:00",
   "sources": {
     "CFIA": "ok",
     "BC shellfish": "ok",
@@ -6802,8 +6802,8 @@
     },
     {
       "id": "cfia-12-0025",
-      "name": "St. Mary's Bay Fisheries Inc. / Southern Harbour Seafoods",
-      "city": "Southern Habrour",
+      "name": "St. Mary's Bay Fisheries Inc.",
+      "city": "Southern Harbour",
       "province": "NL",
       "registration": "0025",
       "category": "Рыбопереработка / экспортный реестр",
