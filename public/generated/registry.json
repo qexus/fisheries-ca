@@ -1,6 +1,6 @@
 {
   "status": "fresh",
-  "generated_at": "2026-12-07T22:07:18.350764+00:00",
+  "generated_at": "2026-12-15T05:38:58.829304+00:00",
   "sources": {
     "CFIA": "ok",
     "BC shellfish": "ok",
@@ -5973,6 +5973,18 @@
       "imported": true
     },
     {
+      "id": "cfia-1157-1e61",
+      "name": "Fame Fisheries Limited / Newfound Pioneer",
+      "city": "Bay Roberts",
+      "province": "NL",
+      "registration": "1E61",
+      "category": "Рыбопереработка / экспортный реестр",
+      "source": "https://apps.inspection.canada.ca/webapps/FishList/?lang=en",
+      "registry": "CFIA export approved",
+      "notes": "Есть в открытом реестре CFIA; вакансия и контакт не подтверждены.",
+      "imported": true
+    },
+    {
       "id": "cfia-527-6034",
       "name": "Fame Fisheries Limited/Newfoundland Victor",
       "city": "BAY ROBERTS",
@@ -8906,6 +8918,18 @@
       "city": "METEGHAN CENTRE",
       "province": "NS",
       "registration": "6095",
+      "category": "Рыбопереработка / экспортный реестр",
+      "source": "https://apps.inspection.canada.ca/webapps/FishList/?lang=en",
+      "registry": "CFIA export approved",
+      "notes": "Есть в открытом реестре CFIA; вакансия и контакт не подтверждены.",
+      "imported": true
+    },
+    {
+      "id": "cfia-1156-1e60",
+      "name": "Lobster Hub Inc./Lobster Hub Inc. - Aerotech",
+      "city": "Goffs",
+      "province": "NS",
+      "registration": "1E60",
       "category": "Рыбопереработка / экспортный реестр",
       "source": "https://apps.inspection.canada.ca/webapps/FishList/?lang=en",
       "registry": "CFIA export approved",
