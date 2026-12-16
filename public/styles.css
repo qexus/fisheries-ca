@@ -74,3 +74,11 @@
 .stat-go{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#4adac2;opacity:.55;font-weight:700}
 .stat-link .stat-go{top:16px;transform:none}
 .stat-link:hover .stat-go,.checkline-link:hover .stat-go,.listrow-link:hover .stat-go{opacity:1}
+
+/* Keep keyboard position visible, and avoid movement when requested by the OS. */
+:where(a,button,input,select,textarea,summary):focus-visible{outline:2px solid #48d6be;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .sidebar,.country-switch a,.region-nav a,.stat-link,.checkline-link,.listrow-link{transition:none}
+  .stat-link:hover,.stat-link:focus-visible{transform:none}
+}
