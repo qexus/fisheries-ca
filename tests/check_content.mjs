@@ -90,7 +90,7 @@ console.log("qexus navigation: nine primary sections and eight advanced tools; c
 assert(html.includes('rel="canonical"'),"Public site must declare its canonical URL");
 assert(!html.includes("noindex,nofollow"),"Public educational pages must not be blocked from indexing");
 assert(html.includes('aria-controls="sidebar"') && html.includes('aria-expanded="false"'),"Mobile menu needs accessible state");
-assert(app.includes("if(!document.querySelector('#main .qa-wrap,#main .qj-wrap,#main .qd-wrap,#main .qp-wrap'))render()"),"Do not replace an open Academy or candidate journey after registry fetch");
+assert(app.includes("if (document.querySelector('#main .qa-wrap,#main .qj-wrap,#main .qd-wrap,#main .qp-wrap')) return;"),"Do not replace an open Academy or candidate journey after registry fetch");
 
 assert(app.includes("companyLimit:60"),"Canada catalog must paginate on mobile");
 assert(app.includes('id="loadMoreCompanies"'),"Canada catalog must support loading next page");

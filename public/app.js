@@ -78,6 +78,7 @@
   function notice(text,kind='info'){return `<div class="notice ${kind}">${text}</div>`}
   let summary, loading = false, ready = false, requestedSummary = false;
   function updateRegistryView() {
+    if (document.querySelector('#main .qa-wrap,#main .qj-wrap,#main .qd-wrap,#main .qp-wrap')) return;
     if (!document.querySelector('#main .hero, #main #searchBox, #main #csvFile')) return;
     const input = document.activeElement;
     const selection = input?.id === 'searchBox' && [input.selectionStart, input.selectionEnd];
