@@ -56,6 +56,7 @@ jobs:
         run: python scripts/refresh_registry.py --out public/generated/registry.json
       - name: Security scan before publishing
         run: python scripts/security_audit.py
+      - run: python scripts/summary.py
       - name: Validate public-only site
         run: |
           test -s public/index.html

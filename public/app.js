@@ -76,17 +76,44 @@
   const fileError=(error,fallback)=>error instanceof FileInputError?error.message:T(fallback);
   class FileInputError extends Error {}
   function notice(text,kind='info'){return `<div class="notice ${kind}">${text}</div>`}
+  let summary, loading = false, ready = false, requestedSummary = false;
+  function updateRegistryView() {
+    if (!document.querySelector('#main .hero, #main #searchBox, #main #csvFile')) return;
+    const input = document.activeElement;
+    const selection = input?.id === 'searchBox' && [input.selectionStart, input.selectionEnd];
+    render();
+    if (selection) {
+      const next = $('#searchBox');
+      next?.focus({preventScroll:true});
+      next?.setSelectionRange(...selection);
+    }
+  }
+  async function loadSummary() {
+    requestedSummary = true;
+    try {
+      const response = await fetch('./generated/summary.json', {cache:'no-cache'});
+      if (!response.ok) throw Error('No summary');
+      const data = await response.json();
+      if (!data.provinces || !Number.isInteger(data.total)) throw Error('Invalid summary');
+      if (ready) return;
+      summary = data;
+      if (state.view === 'dashboard') updateRegistryView();
+    } catch {
+      if (state.view === 'dashboard') registry();
+    }
+  }
   function dashboard(){
+    const info = ready || state.local.imported.length ? null : summary;
     const companies=allCompanies(), aqu=state.registry.aquaculture||[], jobs=SEED.jobs||[], completed=(()=>{try{return Object.values(JSON.parse(localStorage.getItem('qexus-academy-Canada-lessons')||'{}')).filter(Boolean)}catch{return []}})();
-    const recent=state.registry.generated_at?.slice(0,10)||T('не запускалось');
-    const ageDays=state.registry.generated_at?(Date.now()-Date.parse(state.registry.generated_at))/86400000:null;
+    const recent=(info || state.registry).generated_at?.slice(0,10)||T('не запускалось');
+    const ageDays=(info || state.registry).generated_at?(Date.now()-Date.parse((info || state.registry).generated_at))/86400000:null;
     const isOld=Number.isFinite(ageDays)&&ageDays>10;
-    const status=isOld?T('Последняя публикация реестра старше 10 дней — проверь дату'):state.registry.status==='fresh'?T('Данные обновлены автоматически'):(state.registry.status==='partial'?T('Государственные реестры загружены частично'):state.registry.status==='stale'?T('Предыдущее обновление сохранилось, текущая выгрузка не удалась'):state.registry.status==='loading'?T('Загружаем дополнительный реестр…'):T('Автообновление недоступно: показан стартовый список'));
-    const pcounts=Object.entries(companies.reduce((a,c)=>(a[c.province]=(a[c.province]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const status=isOld?T('Последняя публикация реестра старше 10 дней — проверь дату'):(info || state.registry).status==='fresh'?T('Данные обновлены автоматически'):((info || state.registry).status==='partial'?T('Государственные реестры загружены частично'):(info || state.registry).status==='stale'?T('Предыдущее обновление сохранилось, текущая выгрузка не удалась'):(info || state.registry).status==='loading'?T('Загружаем дополнительный реестр…'):T('Автообновление недоступно: показан стартовый список'));
+    const pcounts=Object.entries(info?.provinces ?? companies.reduce((a,c)=>(a[c.province]=(a[c.province]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).slice(0,8);
     return `<section class="hero"><div class="eyebrow">${h('CANADIAN FISHERIES INTELLIGENCE')}</div><h1>${h("Рыбная отрасль Канады")} <span style="color:var(--accent)">🇨🇦</span></h1><p class="lead">${h('Предприятия, рыбопереработка, аквакультура, исторические объявления Job Bank и бесплатное обучение. Вакансии нужно перепроверять перед откликом.')}</p><div class="meta"><span class="pill green">● ${h("Публичные реестры")}</span><span class="pill">🇨🇦 CA · ${h("13 территорий и провинций")}</span></div></section>
-    <div class="stats">${stat(companies.length,T('записей предприятий и объектов'),'data-go="companies"')}${stat(jobs.length,T('объявлений · снимок 16.11.2026'),'data-go="jobs"')}${stat(aqu.length,T('объектов аквакультуры BC'),'data-go="aquaculture"')}${stat(completed.length+'/12',T('уроков завершено'),'data-qa-view="curriculum"')}</div>
+    <div class="stats">${stat(info?.total ?? companies.length,T('записей предприятий и объектов'),'data-go="companies"')}${stat(jobs.length,T('объявлений · снимок 16.11.2026'),'data-go="jobs"')}${stat(info?.aquaculture ?? aqu.length,T('объектов аквакультуры BC'),'data-go="aquaculture"')}${stat(completed.length+'/12',T('уроков завершено'),'data-qa-view="curriculum"')}</div>
     ${notice(h('{status} · последняя сборка: {date}. По источникам: CFIA — {companies} записей, DFO BC — {aquaculture} объектов, отдельные справочные и локальные записи — {other}. Некоторые записи могут пересекаться. Реестр предприятий ≠ список вакансий. Работа и иммиграционный статус проверяются отдельно.', {
-      status, date:recent, companies:fmt(state.registry.companies.length), aquaculture:fmt(aqu.length), other:fmt(SEED.companies.length+state.local.imported.length)
+      status, date:recent, companies:fmt(info?.companies ?? state.registry.companies.length), aquaculture:fmt(info?.aquaculture ?? aqu.length), other:fmt(SEED.companies.length+state.local.imported.length)
     }))}
     <div class="layout2"><section class="panel province-panel"><h2>${h('Поиск по провинциям')}</h2><div class="province-map">${pcounts.map(([p,count])=>`<button class="quick-province" data-p="${esc(p)}"><b>${esc(p)}</b>${fmt(count)} <span>${h('зарегистрированных объектов')}</span></button>`).join('')}</div><p class="tiny muted">${h('Показывается количество известных объектов, а не число свободных рабочих мест.')}</p></section>
     <section class="panel"><h2>${h('Что стоит искать сначала')}</h2><button type="button" class="listrow listrow-link" data-qx-view="matrix"><div class="title">${h('01 · Техник и оператор оборудования')}</div><small>${h('Maintenance, конвейеры, помпы, RAS, контроль производства — используй существующий промышленный опыт.')}</small><span class="stat-go" aria-hidden="true">→</span></button><button type="button" class="listrow listrow-link" data-qx-view="matrix"><div class="title">${h('02 · Рыбопереработка')}</div><small>${h('Чаще встречаются начальные позиции с обучением на месте; могут быть сезонными.')}</small><span class="stat-go" aria-hidden="true">→</span></button><button type="button" class="listrow listrow-link" data-qx-view="matrix"><div class="title">${h('03 · Рыболовные суда')}</div><small>${h('Нужны отдельные проверки требований Transport Canada и судовладельца.')}</small><span class="stat-go" aria-hidden="true">→</span></button><button class="button primary" data-go="jobs">${h('Посмотреть вакансии →')}</button></section></div>
@@ -106,7 +133,10 @@
   function sourcesView(){return `${heading(T('OPEN DATA'),T('Источники и импорт'),T('Публичные канадские данные и перенос личных отметок. Не импортируй сюда паспорт, SIN и медицинские документы.'))}
   ${notice(`${h("Автоматическая сборка: {status}; время: {date}. Источники выгрузки: {sources}.", {status:T(state.registry.status), date:state.registry.generated_at||T("нет"), sources:Object.keys(state.registry.sources||{}).map(T).join(", ")||T("недоступны")})} ${esc((state.registry.warnings||[]).slice(0,3).map(registryWarning).join(" "))}`)}
   <div class="layout2"><section class="panel"><h2>${h('Официальные источники')}</h2>${(SEED.sources||[]).map(s=>`<div class="source-card"><span class="pill">${h(s.type)}</span><div style="margin-top:7px">${showLink(s.url,T(s.title)+' ↗')}</div><p>${h(s.detail)}</p></div>`).join('')}</section><section><div class="panel"><h2>${h('Импорт CSV на это устройство')}</h2><p>${h('Можно добавить выгрузку CFIA (6 колонок) или DFO (известные поля владельца/сайта). Импорт не отправляет файл на сервер. Данные сохраняются локально.')}</p><label for="csvFile">${h('CSV-файл (UTF-8)')}</label><input type="file" accept=".csv,text/csv" id="csvFile" class="field"><div style="margin-top:12px"><button class="button primary" id="importCSV">${h('Добавить записи')}</button></div></div><div class="panel"><h2>${h('Резервная копия')}</h2><p>${h('Избранное, заметки, пройденные уроки, вручную импортированные компании. JSON останется только на твоём устройстве.')}</p><button class="button" id="exportNotes">${h('Экспорт JSON ↓')}</button><label for="restoreFile">${h('Восстановить JSON')}</label><input type="file" accept="application/json,.json" class="field" id="restoreFile"><div style="margin-top:12px"><button class="button" id="restoreNotes">${h('Восстановить')}</button></div></div></section></div>`}
-  function render(){const nav=state.view;$('#viewName').textContent=T(navNames[nav]||nav);document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===nav));const views={dashboard,companies:()=>companiesView(false),jobs:jobsView,aquaculture:()=>companiesView(true),course:courseView,glossary:glossaryView,documents:documentsView,salary:salaryView,sources:sourcesView};$('#main').innerHTML=(views[nav]||dashboard)();bind()}
+  function render(){const nav=state.view;
+    if (['companies','aquaculture','sources'].includes(nav) || (nav === 'dashboard' && state.local.imported.length)) registry();
+    else if (nav === 'dashboard' && !ready && !requestedSummary && (!new URLSearchParams(location.search).get('view') || document.readyState !== 'loading')) loadSummary();
+    $('#viewName').textContent=T(navNames[nav]||nav);document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===nav));const views={dashboard,companies:()=>companiesView(false),jobs:jobsView,aquaculture:()=>companiesView(true),course:courseView,glossary:glossaryView,documents:documentsView,salary:salaryView,sources:sourcesView};$('#main').innerHTML=(views[nav]||dashboard)();bind()}
   function bind(){document.querySelectorAll('[data-go]').forEach(e=>e.addEventListener('click',()=>go(e.dataset.go)));document.querySelectorAll('.quick-province').forEach(e=>e.addEventListener('click',()=>{go('companies');state.province=e.dataset.p;render()}));$('#loadMoreCompanies')?.addEventListener('click',()=>{state.companyLimit+=60;render()});const search=$('#searchBox');if(search)search.addEventListener('input',e=>{state.search=e.target.value;state.companyLimit=60;const pos=e.target.selectionStart;render();const x=$('#searchBox');x?.focus();x?.setSelectionRange(pos,pos)});const prov=$('#provinceFilter');if(prov)prov.addEventListener('change',e=>{state.province=e.target.value;state.companyLimit=60;render()});const cat=$('#categoryFilter');if(cat)cat.addEventListener('change',e=>{state.category=e.target.value;render()});
     document.querySelectorAll('.favorite').forEach(e=>e.addEventListener('click',()=>{const id=e.dataset.id;state.local.favorites=state.local.favorites.includes(id)?state.local.favorites.filter(x=>x!==id):[...state.local.favorites,id];save();render()}));
     document.querySelectorAll('.lesson-open').forEach(e=>e.addEventListener('click',()=>{state.lesson=e.dataset.id;render()}));
@@ -125,6 +155,8 @@
   function rowToCompany(r,i){const take=(...k)=>k.map(norm).map(k=>r[k]).find(Boolean)||'';const name=take('name','nom','legal name','licence holder','licensee','company','site name','facility name','establishment name');const province=take('province','prov','provincial');const city=take('city','ville','municipality','town','community');const reference=take('ref #','reference number','reference','ref','license number','licence number','registration');if(!name||(!province&&!city))return null;const id='manual-'+norm(name).slice(0,28)+'-'+norm(city).slice(0,18)+'-'+i;return {id,name:name.slice(0,180),province:province.slice(0,25),city:city.slice(0,90),registration:reference.slice(0,60),category:'Локальный импорт CSV',source:'https://apps.inspection.canada.ca/webapps/FishList/?lang=en',imported:true,notes:'Добавлено пользователем локально; источник файла необходимо проверить.'}}
   function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
   async function registry(){
+    if (ready || loading) return;
+    loading = true;
     try{
       const r=await fetch('./generated/registry.json',{cache:'no-cache'});
       if(!r.ok)throw Error('HTTP '+r.status);
@@ -134,10 +166,12 @@
       state.registry={status:data.status||'unknown',generated_at:data.generated_at,
         companies:data.companies,aquaculture:data.aquaculture,
         warnings:Array.isArray(data.warnings)?data.warnings:[],sources:data.sources||{}};
-      if(!document.querySelector('#main .qa-wrap,#main .qj-wrap,#main .qd-wrap,#main .qp-wrap'))render();
+      ready = true;
     }catch(e){
       state.registry={...state.registry,status:'unavailable',warnings:['Не удалось загрузить опубликованную базу.']};
-      if(!document.querySelector('#main .qa-wrap,#main .qj-wrap,#main .qd-wrap,#main .qp-wrap'))render();
+    } finally {
+      loading = false;
+      updateRegistryView();
     }
   }
 
@@ -145,6 +179,9 @@
   $('#menuToggle').addEventListener('click',()=>{const open=$('#sidebar').classList.toggle('open');$('#menuToggle').setAttribute('aria-expanded',String(open))});
   document.addEventListener('click',e=>{if(window.innerWidth<=740&&!e.target.closest('.sidebar')&&!e.target.closest('#menuToggle')){$('#sidebar').classList.remove('open');$('#menuToggle').setAttribute('aria-expanded','false')}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sidebar').classList.contains('open')){$('#sidebar').classList.remove('open');$('#menuToggle').setAttribute('aria-expanded','false');$('#menuToggle').focus()}});
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!ready && !loading && !requestedSummary && state.view === 'dashboard' && document.querySelector('#main .hero')) loadSummary();
+  }, {once:true});
   window.qexusNavigate=go;
-  render();registry();
+  render();
 })();
