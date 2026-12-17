@@ -64,6 +64,8 @@ for (const language of ['fr', 'uk']) {
   const main = elements['#main'];
   for (const view of ['dashboard', 'companies', 'jobs', 'aquaculture', 'course', 'glossary', 'documents', 'salary', 'sources']) {
     window.qexusNavigate(view);
+    await new Promise(resolve => setImmediate(resolve));
+    window.qexusNavigate(view);
     assert.match(main.innerHTML, /<h1>[^<]+/);
     const body = main.innerHTML.replace(/<[^>]+>/g, '');
     assert(!body.match(language === 'fr' ? cyrillic : russianOnly), `${language}/${view}: ${body.match(language === 'fr' ? cyrillic : russianOnly)?.[0]} leaks into text`);
